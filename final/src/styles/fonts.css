@@ -1,0 +1,13 @@
+/* Optional: the real "Allure" (TAN Pearl). It is a paid font so it is not bundled.
+   The wordmark uses it automatically if it is installed on the machine, and falls
+   back to the free lookalike Bodoni Moda otherwise (see --font-brand in tokens.css).
+
+   To ship Allure with the app: convert it to .woff2, save it as
+   public/fonts/Allure.woff2, then replace the src line in the @font-face below with:
+       src: local('Allure'), url('/fonts/Allure.woff2') format('woff2');
+*/
+@font-face {
+  font-family: 'Allure';
+  src: local('Allure'), local('Allure Regular');
+  font-display: swap;
+}

@@ -1,0 +1,104 @@
+/* ------------------------------------------------------------------
+   Kinesis design tokens — "vinyl" palette.
+   Change a colour or font HERE and every page follows.
+   ------------------------------------------------------------------ */
+:root {
+  /* Fonts (self-hosted via @fontsource, imported in main.jsx).
+     --font-brand: the Allure-style wordmark face. To use the real Allure
+     (TAN Pearl) drop Allure.woff2 into /public/fonts/ — see fonts.css. */
+  --font-brand: 'Allure', 'Bodoni Moda', 'Didot', serif;
+  --font-heading: 'Sora', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --font-display: var(--font-brand);
+
+  /* Surfaces — deep violet-black, like the record in the dark */
+  --bg: #07041a;
+  --bg-raised: #0d0830;
+  --bg-deep: #04020f;
+
+  /* Violet ramp */
+  --violet-900: #1a0f5c;
+  --violet-700: #3a22b5;
+  --violet-500: #6a4cff;
+  --violet-400: #8b6cff;
+  --violet-300: #a995ff;
+  --lilac: #cdbfff;
+  --lilac-soft: #e6dfff;
+
+  /* Warm light catching the edge of the record */
+  --amber: #ffb48a;
+  --rose: #ff8fc7;
+  --ice: #7f9bff;
+
+  --text: #f3efff;
+  --text-dim: #aaa2cf;
+  --text-faint: #6e6697;
+
+  /* Back-compat aliases used by older rules */
+  --accent: var(--violet-400);
+  --accent-bright: var(--lilac);
+  --accent-glow: rgba(139, 108, 255, 0.4);
+  --warm: var(--amber);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --bg-card: rgba(255, 255, 255, 0.04);
+
+  /* Chrome / liquid-metal gradient (used by wordmark + headings) */
+  --chrome: linear-gradient(
+    105deg,
+    #ffffff 0%, #d9cdfd 18%, #9c86f5 34%, #ffc7e4 50%,
+    #ffb48a 58%, #b9a6ff 72%, #f4efff 88%, #ffffff 100%
+  );
+
+  /* Glass recipe */
+  --glass-bg: linear-gradient(140deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035) 60%, rgba(139, 108, 255, 0.06));
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-blur: blur(24px) saturate(165%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 24px 70px rgba(6, 2, 28, 0.55);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Reusable glass surface */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Reusable metallic text */
+.chrome-text {
+  background: var(--chrome);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: chrome-shift 9s ease-in-out infinite alternate;
+  filter: drop-shadow(0 2px 18px rgba(139, 108, 255, 0.35));
+  /* background-clip:text only paints inside the box, so give descenders room */
+  padding: 0.06em 0.08em 0.22em;
+  margin: 0 -0.08em;
+}
+@keyframes chrome-shift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+/* ---- Page transitions (used by the router shell) ---- */
+.page-shell { height: 100%; }
+.page-shell--out { animation: page-out 0.38s var(--ease-in-out) forwards; }
+.page-shell--in  { animation: page-in 0.7s var(--ease-out) both; }
+
+@keyframes page-out {
+  to { opacity: 0; transform: scale(0.985); filter: blur(10px); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: scale(1.012); filter: blur(10px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-shell--out, .page-shell--in { animation-duration: 0.01s; }
+  .chrome-text { animation: none; }
+}
