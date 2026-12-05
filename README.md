@@ -3,7 +3,11 @@
 An AI-powered, gesture-controlled 3D workspace that runs in the browser. Load a CAD-style model, inspect it, talk to an AI assistant about it, simulate it live, collaborate in real time, and view it in AR on your phone or in VR on a headset. Control it with your hands through your webcam.
 
 <!-- Add a hero screenshot of the home page here -->
-![Home page](docs/screenshots/home.png)
+![Home page](screenshots/intro.png)
+![Home page](screenshots/home1.png)
+![Home page](screenshots/home2.png)
+
+
 
 ---
 
@@ -19,7 +23,9 @@ An AI-powered, gesture-controlled 3D workspace that runs in the browser. Load a 
 | **Devices** | Hand gestures through the webcam, VR on a Quest, AR on an Android phone. |
 
 <!-- Add a screenshot of the workspace here -->
-![Workspace](docs/screenshots/workspace.png)
+![Workspace](screenshots/home3.png)
+![Workspace](screenshots/home4.png)
+
 
 ---
 
@@ -61,7 +67,6 @@ Open the **https** address it prints:
 The first time, your browser shows a certificate warning. Click **Advanced → Proceed**. This is expected: the app uses a local self-signed certificate, which AR and VR require.
 
 <!-- Add a screenshot of the terminal after npm run dev here -->
-![Terminal](docs/screenshots/terminal.png)
 
 ### Other commands
 
@@ -98,7 +103,7 @@ Open **Model**, then either click **Sample models** and pick one, or click **Imp
 To add your own sample models, drop `.obj` or `.stl` files into `public/models/`. They appear in the **Sample models** list automatically.
 
 <!-- Add a screenshot of the Model panel here -->
-![Model panel](docs/screenshots/model.png)
+![Model panel](screenshots/model_inspection.png)
 
 ### Hand gestures
 1. Open **Devices** and click **Enable gestures**. The hand tracker should already be running from `npm run dev`.
@@ -109,7 +114,7 @@ To add your own sample models, drop `.obj` or `.stl` files into `public/models/`
    - **Thumb and index** to rotate
 
 <!-- Add a screenshot of the Devices panel here -->
-![Devices panel](docs/screenshots/devices.png)
+![Devices panel](screenshots/model_explode.png)
 
 ### Collaboration
 1. Open **Collab** on both devices.
@@ -132,7 +137,7 @@ If AR doesn't start, open **Devices** and tap **Check AR support**. It lists wha
 - The page must be opened over **https**.
 
 <!-- Add a screenshot of AR here -->
-![AR](docs/screenshots/ar.png)
+![AR](screenshots/AR_VR.png)
 
 ### VR on a Quest
 Open the **https** address in the Quest browser, load a model, then **Devices → Enter VR**.
