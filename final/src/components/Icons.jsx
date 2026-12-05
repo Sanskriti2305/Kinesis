@@ -22,3 +22,9 @@ export const HeadsetIcon = (p) => (
 export const ArrowIcon = (p) => (
   <svg {...base} width={16} height={16} strokeWidth={1.8} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
+export const ScanIcon = (p) => (
+  <svg {...base} {...p}><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><circle cx="12" cy="12" r="3" /></svg>
+);
+export const CloseIcon = (p) => (
+  <svg {...base} width={16} height={16} strokeWidth={1.8} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>
+);

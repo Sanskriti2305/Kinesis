@@ -1,4 +1,8 @@
-const DEFAULT_URL = import.meta.env.VITE_COLLAB_URL || 'ws://localhost:8790';
+// Same-origin by default: Vite proxies /collab to the collaboration server, so a
+// phone / headset / second laptop only needs the page URL and it works over https
+// (wss) too. Set VITE_COLLAB_URL only if the server lives somewhere else.
+const sameOrigin = (path) => `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}${path}`;
+const DEFAULT_URL = import.meta.env.VITE_COLLAB_URL || sameOrigin('/collab');
 const RECONNECT_DELAY_MS = 2000;
 const MAX_RECONNECT_ATTEMPTS = 6; // stop retrying automatically after this many; user can rejoin
 

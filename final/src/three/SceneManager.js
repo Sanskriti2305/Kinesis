@@ -63,6 +63,7 @@ export class SceneManager {
     this.onSelectionSync = null;
     this.onTransformChange = null;
     this.onModelChange = null;
+    this.onModelLoaded = null; // callback(source, displayName) — fires for EVERY load, local or remote (collab)
     this._modelSource = null;
 
     this._highlightMaterial = new THREE.MeshStandardMaterial({
@@ -144,6 +145,7 @@ export class SceneManager {
 
   _addGrid() {
     const grid = new THREE.GridHelper(20, 20, 0x4a3a9e, 0x241a55);
+    this._grid = grid;
     this.scene.add(grid);
   }
 
@@ -201,6 +203,7 @@ export class SceneManager {
     if (isFile) URL.revokeObjectURL(url);
     this._pendingModelSource = null;
     this.onModelChange?.(this._modelSource);
+    this.onModelLoaded?.(this._modelSource, String(name).split('/').pop());
   }
 
   _addModel(group) {
@@ -832,6 +835,7 @@ export class SceneManager {
   // test on. Treat the joint-reading and pinch-threshold logic as needing
   // an on-headset pass before a demo, not as verified-working.
   async enterVR() {
+    if (!window.isSecureContext) throw new Error('VR needs a secure (https) connection. Run npm run dev:xr and open the https address in the headset browser.');
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
     const supported = await navigator.xr.isSessionSupported('immersive-vr');
     if (!supported) throw new Error('Immersive VR is not supported. Connect the Meta Quest 3S using Quest Link, Air Link, or open Kinesis in the Quest Browser.');
@@ -949,6 +953,7 @@ export class SceneManager {
   // in this environment — the browser support matrix for immersive-ar +
   // dom-overlay + hit-test varies, and that needs a real-device pass.
   async enterAR(overlayEl) {
+    if (!window.isSecureContext) throw new Error('AR needs a secure (https) connection. Run npm run dev:xr, then open the https address on your phone.');
     if (!navigator.xr) throw new Error('WebXR is not available in this browser.');
     const supported = await navigator.xr.isSessionSupported('immersive-ar');
     if (!supported) throw new Error('Immersive AR is not supported here. Open Kinesis in Chrome on an ARCore-capable Android phone.');
@@ -957,45 +962,79 @@ export class SceneManager {
 
     const sessionInit = { requiredFeatures: ['hit-test'], optionalFeatures: ['local-floor', 'dom-overlay'] };
     if (overlayEl) sessionInit.domOverlay = { root: overlayEl };
-    const session = await navigator.xr.requestSession('immersive-ar', sessionInit);
+    let session;
+    try {
+      session = await navigator.xr.requestSession('immersive-ar', sessionInit);
+    } catch (err) {
+      // Some phones/browsers refuse dom-overlay: retry with the bare minimum.
+      if (!overlayEl) throw new Error(`Could not start AR: ${err?.message || err}`);
+      try {
+        session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['local-floor'] });
+        overlayEl = null;
+      } catch (err2) {
+        throw new Error(`Could not start AR: ${err2?.message || err2}`);
+      }
+    }
     this._arSession = session;
     this._arOverlayEl = overlayEl || null;
     this._arPlaced = false;
     this._arGestureBaseline = null;
     this._arPanBaseline = null;
 
-    this._setupArAnchor();
+    try {
+      this._setupArAnchor();
 
-    session.addEventListener('end', () => this._teardownAr(), { once: true });
-    session.addEventListener('select', this._onArSelect);
+      session.addEventListener('end', () => this._teardownAr(), { once: true });
+      session.addEventListener('select', this._onArSelect);
 
-    this._arRefSpace = await session.requestReferenceSpace('local-floor').catch(() => session.requestReferenceSpace('local'));
-    this._arViewerSpace = await session.requestReferenceSpace('viewer');
-    this._arHitTestSource = await session.requestHitTestSource({ space: this._arViewerSpace });
+      this._arRefSpace = await session.requestReferenceSpace('local-floor').catch(() => session.requestReferenceSpace('local'));
+      this._arViewerSpace = await session.requestReferenceSpace('viewer');
+      this._arHitTestSource = await session.requestHitTestSource({ space: this._arViewerSpace });
 
-    if (overlayEl) {
-      overlayEl.addEventListener('pointerdown', this._onArPointerDown);
-      overlayEl.addEventListener('pointermove', this._onArPointerMove);
-      overlayEl.addEventListener('pointerup', this._onArPointerUp);
-      overlayEl.addEventListener('pointercancel', this._onArPointerUp);
-      // The dom-overlay root is the ONLY DOM the WebXR compositor shows
-      // during an immersive session — the rest of the page (including the
-      // toolbar's Exit button) is not reachable. So the hint text and an
-      // explicit exit control have to live inside this element itself,
-      // built imperatively rather than through React.
-      this._arHintEl = document.createElement('div');
-      this._arHintEl.className = 'ar-overlay__hint';
-      this._arHintEl.textContent = 'Move your phone to find a surface, then tap to place the model.';
-      const exitBtn = document.createElement('button');
-      exitBtn.className = 'ar-overlay__exit';
-      exitBtn.type = 'button';
-      exitBtn.textContent = 'Exit AR';
-      exitBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.exitAR(); });
-      overlayEl.appendChild(this._arHintEl);
-      overlayEl.appendChild(exitBtn);
+      if (overlayEl) {
+        overlayEl.addEventListener('pointerdown', this._onArPointerDown);
+        overlayEl.addEventListener('pointermove', this._onArPointerMove);
+        overlayEl.addEventListener('pointerup', this._onArPointerUp);
+        overlayEl.addEventListener('pointercancel', this._onArPointerUp);
+        // The dom-overlay root is the ONLY DOM the WebXR compositor shows
+        // during an immersive session — the rest of the page (including the
+        // toolbar's Exit button) is not reachable. So the hint text and an
+        // explicit exit control have to live inside this element itself,
+        // built imperatively rather than through React.
+        this._arHintEl = document.createElement('div');
+        this._arHintEl.className = 'ar-overlay__hint';
+        this._arHintEl.textContent = 'Move your phone slowly to find a surface, then tap the ring to place the model.';
+        const exitBtn = document.createElement('button');
+        exitBtn.className = 'ar-overlay__exit';
+        exitBtn.type = 'button';
+        exitBtn.textContent = 'Exit AR';
+        // Tapping Exit must not also count as a "place the model" tap.
+        exitBtn.addEventListener('beforexrselect', (e) => e.preventDefault());
+        exitBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.exitAR(); });
+        overlayEl.appendChild(this._arHintEl);
+        overlayEl.appendChild(exitBtn);
+      }
+
+      // The floor grid belongs to the desktop view; in AR the real room is the floor.
+      if (this._grid) this._grid.visible = false;
+
+      // The camera feed is composited BEHIND our canvas, so the canvas must be
+      // transparent. An opaque scene.background (or clear alpha 1) paints a
+      // solid colour over the whole camera view: AR "starts" but looks dead.
+      this._arSavedBackground = this.scene.background;
+      this._arSavedClearAlpha = this.renderer.getClearAlpha();
+      this.scene.background = null;
+      this.renderer.setClearAlpha(0);
+
+      await this.renderer.xr.setSession(session);
+      // Use the SAME reference space three.js renders with, so hit-test poses line up.
+      this._arRefSpace = this.renderer.xr.getReferenceSpace() || this._arRefSpace;
+    } catch (err) {
+      // Never leave a half-started session on screen (black view, no way out).
+      try { await session.end(); } catch { /* already ended */ }
+      this._teardownAr();
+      throw new Error(`Could not start AR: ${err?.message || err}`);
     }
-
-    await this.renderer.xr.setSession(session);
     this._raf = null;
     this.renderer.setAnimationLoop((_time, frame) => {
       if (frame) this._updateAr(frame);
@@ -1020,14 +1059,25 @@ export class SceneManager {
       this._arAnchor.visible = false;
       this.scene.add(this._arAnchor);
     }
+    this._arAnchor.position.set(0, 0, 0);
+    this._arAnchor.rotation.set(0, 0, 0);
+    this._arAnchor.scale.setScalar(1);
     if (this.modelRoot && this.modelRoot.parent !== this._arAnchor) {
       this._arWorldParent = this.modelRoot.parent;
       this._arAnchor.add(this.modelRoot);
     }
-    // A real-world-scale reference: fit the model's longest side to ~0.5m
-    // to start, matching the plan's "scale it to real size" language —
-    // the user then adjusts with the two-finger pinch below.
+    // Ground the model: put its bottom-centre at the anchor origin so it
+    // sits ON the surface you tap and pinch-scales around its base, instead
+    // of floating or sinking by however far the file's origin is from its feet.
+    this._arSavedRootPos = this.modelRoot.position.clone();
+    this._arAnchor.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(this.modelRoot);
+    const centre = box.getCenter(new THREE.Vector3());
+    this.modelRoot.position.x -= centre.x;
+    this.modelRoot.position.z -= centre.z;
+    this.modelRoot.position.y -= box.min.y;
+    // A real-world-scale reference: fit the model's longest side to ~0.5m
+    // to start; the user then adjusts with the two-finger pinch below.
     const size = box.getSize(new THREE.Vector3());
     const longest = Math.max(size.x, size.y, size.z, 0.001);
     this._arBaseScale = 0.5 / longest;
@@ -1136,6 +1186,14 @@ export class SceneManager {
     // gestures, and collaboration all resume exactly as before AR started.
     if (this.modelRoot && this._arAnchor && this.modelRoot.parent === this._arAnchor) {
       (this._arWorldParent || this.scene).add(this.modelRoot);
+    }
+    if (this.modelRoot && this._arSavedRootPos) this.modelRoot.position.copy(this._arSavedRootPos);
+    this._arSavedRootPos = null;
+    if (this._grid) this._grid.visible = true;
+    if (this._arSavedBackground !== undefined) {
+      this.scene.background = this._arSavedBackground;
+      this.renderer.setClearAlpha(this._arSavedClearAlpha ?? 1);
+      this._arSavedBackground = undefined;
     }
     if (this._arAnchor) this._arAnchor.visible = false;
     this._arPlaced = false;

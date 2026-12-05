@@ -88,14 +88,14 @@
 /* ---- Page transitions (used by the router shell) ---- */
 .page-shell { height: 100%; }
 .page-shell--out { animation: page-out 0.38s var(--ease-in-out) forwards; }
-.page-shell--in  { animation: page-in 0.7s var(--ease-out) both; }
+.page-shell--in  { animation: page-in 0.7s var(--ease-out) backwards; }
 
 @keyframes page-out {
   to { opacity: 0; transform: scale(0.985); filter: blur(10px); }
 }
 @keyframes page-in {
   from { opacity: 0; transform: scale(1.012); filter: blur(10px); }
-  to   { opacity: 1; transform: none; filter: blur(0); }
+  to   { opacity: 1; transform: none; filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
